@@ -1,0 +1,54 @@
+project:
+  name: mitbih_continuous_missing
+  seed: 42
+  seeds: [42, 123, 2026]
+
+paths:
+  raw_data: "data/raw/mitdb"
+  processed_data: "data/processed/mitbih"
+  artifacts: "experiments/artifacts"
+  logs: "experiments/logs"
+
+dataset:
+  lead: "MLII"
+  sampling_rate: 360
+  window_seconds: 2.0
+  exclude_records: ["102", "104"]
+  val_records: ["201", "203", "205", "207", "208", "209"]
+  test_records:
+    ["100", "103", "105", "111", "113", "117", "121", "123",
+     "200", "202", "210", "212", "213", "214", "219", "221",
+     "222", "228", "231", "232", "233", "234"]
+
+training:
+  model: "cnn1d"
+  task: "binary"
+  epochs: 25
+  batch_size: 128
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  patience: 6
+  num_workers: 0
+  scheduler_patience: 2
+  scheduler_factor: 0.5
+
+missing:
+  ratios: [0.0, 0.05, 0.10, 0.20, 0.40, 0.60, 0.80]
+  redraw_ratios: [0.0, 0.05, 0.10, 0.20, 0.40, 0.60]
+  positions: ["start", "middle", "end"]
+  imputations: ["mean", "linear"]
+  failure_drop_pp: 10.0
+
+augmentation:
+  enabled: false
+  missing_probability: 0.75
+  validation_on_missing: false
+  validation_ratios: [0.20, 0.40, 0.60]
+  ratios: [0.05, 0.10, 0.20, 0.40, 0.60]
+  positions: ["start", "middle", "end"]
+  imputations: ["mean", "linear"]
+
+fragmentation:
+  ratios: [0.20, 0.40, 0.60]
+  segment_counts: [1, 2, 4, 8]
+  imputations: ["mean", "linear"]
