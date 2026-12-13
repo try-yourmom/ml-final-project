@@ -35,8 +35,11 @@ def main() -> None:
     parser.add_argument("--tables", required=True)
     parser.add_argument("--figures", required=True)
     parser.add_argument("--seeds", nargs="+", type=int, default=[42, 123, 2026])
-    parser.add_argument("--output-prefix", default="multiseed_binary")
+    parser.add_argument("--task", choices=["binary", "multiclass"], default="binary")
+    parser.add_argument("--output-prefix", default=None)
     args = parser.parse_args()
+    if args.output_prefix is None:
+        args.output_prefix = f"multiseed_{args.task}"
 
     tables = Path(args.tables)
     figures = Path(args.figures)
@@ -44,7 +47,7 @@ def main() -> None:
     frames = []
     for model_name, model_label in MODEL_LABELS.items():
         for seed in args.seeds:
-            path = tables / f"{model_name}_binary_seed{seed}_missing_metrics.csv"
+            path = tables / f"{model_name}_{args.task}_seed{seed}_missing_metrics.csv"
             if not path.exists():
                 raise FileNotFoundError(path)
             frame = pd.read_csv(path)

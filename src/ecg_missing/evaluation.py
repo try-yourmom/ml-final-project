@@ -28,6 +28,23 @@ class ArrayDataset(Dataset):
 
 
 @torch.no_grad()
+def predict_probability_arrays(
+    model: torch.nn.Module,
+    signals: np.ndarray,
+    device: torch.device,
+    batch_size: int = 1024,
+) -> np.ndarray:
+    """Return class probabilities for an array of normalized signals."""
+    loader = DataLoader(ArrayDataset(signals), batch_size=batch_size, shuffle=False, num_workers=0)
+    outputs: list[np.ndarray] = []
+    model.eval()
+    for batch in loader:
+        logits = model(batch.to(device, non_blocking=True))
+        outputs.append(torch.softmax(logits, dim=1).cpu().numpy().astype(np.float32))
+    return np.concatenate(outputs, axis=0)
+
+
+@torch.no_grad()
 def predict_arrays(
     model: torch.nn.Module,
     signals: np.ndarray,

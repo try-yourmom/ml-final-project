@@ -130,6 +130,12 @@ python scripts/compare_augmentation.py --tables experiments/artifacts/tables --f
 python scripts/aggregate_fragmentation.py --tables experiments/artifacts/tables --figures experiments/artifacts/figures
 ```
 
+最终混淆矩阵、分类别召回率、AUC 和典型错误案例：
+
+```powershell
+python scripts/final_analysis.py --config configs/base.yaml
+```
+
 ## 配置说明
 
 所有实验参数位于 `configs/base.yaml`，包括数据路径、患者划分、训练参数、缺失协议、缺失增强和多段缺失实验参数。默认路径均为仓库内的相对路径，请从仓库根目录运行脚本。

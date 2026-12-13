@@ -1,5 +1,5 @@
 param(
-    [string]$Python = "python",
+    [string]$Python = "D:\机器学习期末登台\envs\ml\Scripts\python.exe",
     [string]$Config = "configs\base.yaml",
     [int[]]$Seeds = @(42, 123, 2026),
     [string[]]$Models = @("cnn1d", "bilstm"),
@@ -10,7 +10,7 @@ param(
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
-$Artifacts = Join-Path $Root "experiments\artifacts"
+$Artifacts = "D:\机器学习期末登台\experiments\artifacts"
 
 foreach ($Model in $Models) {
     foreach ($Seed in $Seeds) {
@@ -42,4 +42,4 @@ foreach ($Model in $Models) {
     }
 }
 
-Write-Host "`nMulti-seed binary experiments complete." -ForegroundColor Green
+Write-Host "`nMulti-seed $Task experiments complete." -ForegroundColor Green
