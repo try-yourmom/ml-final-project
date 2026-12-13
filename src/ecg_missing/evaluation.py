@@ -35,7 +35,9 @@ def predict_probability_arrays(
     batch_size: int = 1024,
 ) -> np.ndarray:
     """Return class probabilities for an array of normalized signals."""
-    loader = DataLoader(ArrayDataset(signals), batch_size=batch_size, shuffle=False, num_workers=0)
+    loader = DataLoader(
+        ArrayDataset(signals), batch_size=batch_size, shuffle=False, num_workers=0
+    )
     outputs: list[np.ndarray] = []
     model.eval()
     for batch in loader:
@@ -51,7 +53,9 @@ def predict_arrays(
     device: torch.device,
     batch_size: int = 1024,
 ) -> np.ndarray:
-    loader = DataLoader(ArrayDataset(signals), batch_size=batch_size, shuffle=False, num_workers=0)
+    loader = DataLoader(
+        ArrayDataset(signals), batch_size=batch_size, shuffle=False, num_workers=0
+    )
     outputs: list[np.ndarray] = []
     model.eval()
     for batch in loader:
@@ -91,7 +95,9 @@ def evaluate_missing_conditions(
     num_classes = int(checkpoint["num_classes"])
 
     processed = Path(config["paths"]["processed_data"])
-    test_signals, test_binary, test_multi, test_labels = load_processed_dataset(processed, "test")
+    test_signals, test_binary, test_multi, test_labels = load_processed_dataset(
+        processed, "test"
+    )
     y_true = test_binary if task == "binary" else test_multi
     missing_cfg = config["missing"]
     ratios = [float(value) for value in missing_cfg["ratios"]]
@@ -101,7 +107,9 @@ def evaluate_missing_conditions(
 
     clean_normalized = normalize_signals(np.asarray(test_signals))
     clean_predictions = predict_arrays(model, clean_normalized, device)
-    clean_metrics = classification_metrics(y_true, clean_predictions, num_classes=num_classes)
+    clean_metrics = classification_metrics(
+        y_true, clean_predictions, num_classes=num_classes
+    )
     print(
         f"Clean test: accuracy={clean_metrics['accuracy']:.4f}, "
         f"macro_f1={clean_metrics['macro_f1']:.4f}, n={clean_metrics['n_samples']:,}"
@@ -119,7 +127,11 @@ def evaluate_missing_conditions(
                 "position": position,
                 "imputation": imputation,
                 "missing_samples": 0,
-                **{key: value for key, value in clean_metrics.items() if key != "confusion_matrix"},
+                **{
+                    key: value
+                    for key, value in clean_metrics.items()
+                    if key != "confusion_matrix"
+                },
                 "confusion_matrix": json.dumps(clean_metrics["confusion_matrix"]),
             }
             rows.append(baseline_row)
@@ -130,18 +142,26 @@ def evaluate_missing_conditions(
                 filled = impute_missing(masked, mask, imputation)
                 normalized = normalize_signals(filled, observed_mask=mask)
                 predictions = predict_arrays(model, normalized, device)
-                metrics = classification_metrics(y_true, predictions, num_classes=num_classes)
+                metrics = classification_metrics(
+                    y_true, predictions, num_classes=num_classes
+                )
                 rows.append(
                     {
                         "ratio": ratio,
                         "position": position,
                         "imputation": imputation,
                         "missing_samples": int(mask.sum()),
-                        **{key: value for key, value in metrics.items() if key != "confusion_matrix"},
+                        **{
+                            key: value
+                            for key, value in metrics.items()
+                            if key != "confusion_matrix"
+                        },
                         "confusion_matrix": json.dumps(metrics["confusion_matrix"]),
                     }
                 )
-                predictions_store[f"{imputation}_{position}_{ratio:.2f}"] = predictions.astype(np.int8)
+                predictions_store[f"{imputation}_{position}_{ratio:.2f}"] = (
+                    predictions.astype(np.int8)
+                )
                 print(
                     f"{imputation:6s} {position:6s} ratio={ratio:.2f} "
                     f"acc={metrics['accuracy']:.4f} macro_f1={metrics['macro_f1']:.4f}"
@@ -150,7 +170,9 @@ def evaluate_missing_conditions(
     results = pd.DataFrame(rows)
     failure_rows: list[dict[str, Any]] = []
     for (imputation, position), group in results.groupby(["imputation", "position"]):
-        threshold = first_failure_ratio(group, float(clean_metrics["accuracy"]), threshold_pp)
+        threshold = first_failure_ratio(
+            group, float(clean_metrics["accuracy"]), threshold_pp
+        )
         failure_rows.append(
             {
                 "imputation": imputation,
@@ -191,6 +213,8 @@ def evaluate_missing_conditions(
         "failure_thresholds_csv": str(failure_path),
         "predictions_npz": str(predictions_path),
     }
-    with (table_dir / f"{output_name}_metadata.json").open("w", encoding="utf-8") as handle:
+    with (table_dir / f"{output_name}_metadata.json").open(
+        "w", encoding="utf-8"
+    ) as handle:
         json.dump(metadata, handle, ensure_ascii=False, indent=2)
     return results, failures, metadata

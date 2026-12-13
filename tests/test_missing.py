@@ -1,6 +1,12 @@
 import numpy as np
 
-from ecg_missing.missing import build_mask, get_missing_span, impute_missing, inject_missing, normalize_signals
+from ecg_missing.missing import (
+    build_mask,
+    get_missing_span,
+    impute_missing,
+    inject_missing,
+    normalize_signals,
+)
 
 
 def test_spans_have_expected_length_and_location():

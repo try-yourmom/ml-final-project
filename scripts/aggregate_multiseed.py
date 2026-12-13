@@ -4,7 +4,6 @@ import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import seaborn as sns
 
@@ -17,7 +16,9 @@ POSITION_LABELS = {"start": "开头", "middle": "中间", "end": "结尾"}
 IMPUTATION_LABELS = {"mean": "均值填充", "linear": "线性插值"}
 
 
-def failure_ratio(frame: pd.DataFrame, metric: str, threshold_pp: float = 10.0) -> float | None:
+def failure_ratio(
+    frame: pd.DataFrame, metric: str, threshold_pp: float = 10.0
+) -> float | None:
     ordered = frame.sort_values("ratio").reset_index(drop=True)
     baseline = float(ordered.loc[ordered["ratio"] == 0.0, metric].iloc[0])
     ordered["drop_pp"] = (baseline - ordered[metric]) * 100.0
@@ -31,7 +32,9 @@ def failure_ratio(frame: pd.DataFrame, metric: str, threshold_pp: float = 10.0) 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Aggregate multi-seed robustness experiments")
+    parser = argparse.ArgumentParser(
+        description="Aggregate multi-seed robustness experiments"
+    )
     parser.add_argument("--tables", required=True)
     parser.add_argument("--figures", required=True)
     parser.add_argument("--seeds", nargs="+", type=int, default=[42, 123, 2026])
@@ -78,7 +81,14 @@ def main() -> None:
 
     clean = summary[summary["ratio"] == 0.0].drop_duplicates(["model_name", "model"])
     clean_summary = clean[
-        ["model", "accuracy_mean", "accuracy_std", "macro_f1_mean", "macro_f1_std", "n_seeds"]
+        [
+            "model",
+            "accuracy_mean",
+            "accuracy_std",
+            "macro_f1_mean",
+            "macro_f1_std",
+            "n_seeds",
+        ]
     ]
     clean_path = tables / f"{args.output_prefix}_clean_summary.csv"
     clean_summary.to_csv(clean_path, index=False, encoding="utf-8")
@@ -102,7 +112,9 @@ def main() -> None:
                 "macro_f1_failure_ratio": failure_ratio(group, "macro_f1_mean"),
             }
         )
-    failures = pd.DataFrame(failure_rows).sort_values(["imputation", "position", "model"])
+    failures = pd.DataFrame(failure_rows).sort_values(
+        ["imputation", "position", "model"]
+    )
     failure_path = tables / f"{args.output_prefix}_failure_thresholds.csv"
     failures.to_csv(failure_path, index=False, encoding="utf-8")
 

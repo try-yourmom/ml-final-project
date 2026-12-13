@@ -88,11 +88,15 @@ def bootstrap_predictions(
     rng = np.random.default_rng(seed)
     bootstrap_indices = rng.integers(0, len(records), size=(n_bootstrap, len(records)))
     clean_accuracy, clean_f1 = bootstrap_condition(clean_matrices, bootstrap_indices)
-    actual_clean_accuracy, actual_clean_f1 = metrics_from_confusion(clean_matrices.sum(axis=0))
+    actual_clean_accuracy, actual_clean_f1 = metrics_from_confusion(
+        clean_matrices.sum(axis=0)
+    )
 
     metrics = pd.read_csv(metrics_path)
-    groups = metrics[["imputation", "position"]].drop_duplicates().sort_values(
-        ["imputation", "position"]
+    groups = (
+        metrics[["imputation", "position"]]
+        .drop_duplicates()
+        .sort_values(["imputation", "position"])
     )
     rows: list[dict[str, Any]] = []
     for _, group in groups.iterrows():
@@ -129,7 +133,9 @@ def bootstrap_predictions(
                 record_ids,
                 num_classes,
             )
-            accuracy_samples, f1_samples = bootstrap_condition(matrices, bootstrap_indices)
+            accuracy_samples, f1_samples = bootstrap_condition(
+                matrices, bootstrap_indices
+            )
             actual_matrix = matrices.sum(axis=0)
             actual_accuracy, actual_f1 = metrics_from_confusion(actual_matrix)
             rows.append(

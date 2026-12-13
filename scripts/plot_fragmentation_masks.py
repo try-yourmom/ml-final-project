@@ -38,13 +38,16 @@ def main() -> None:
         )
         starts = np.flatnonzero(np.diff(np.r_[False, mask, False].astype(int)) == 1)
         stops = np.flatnonzero(np.diff(np.r_[False, mask, False].astype(int)) == -1)
-        ax.set_title(f"{segments} 段，共缺失 {mask.mean() * 100:.1f}%（{int(mask.sum())} 个采样点）")
+        ax.set_title(
+            f"{segments} 段，共缺失 {mask.mean() * 100:.1f}%（{int(mask.sum())} 个采样点）"
+        )
         ax.set_ylabel("幅值")
         ax.legend(loc="upper right", fontsize=9)
         ax.text(
             0.01,
             0.05,
-            "缺失区间：" + ", ".join(f"{a / 360:.3f}–{b / 360:.3f}s" for a, b in zip(starts, stops)),
+            "缺失区间："
+            + ", ".join(f"{a / 360:.3f}–{b / 360:.3f}s" for a, b in zip(starts, stops)),
             transform=ax.transAxes,
             fontsize=8,
         )

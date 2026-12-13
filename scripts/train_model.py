@@ -18,7 +18,9 @@ def main() -> None:
     parser.add_argument("--model", choices=["cnn1d", "bilstm"], default=None)
     parser.add_argument("--run-name", default=None)
     parser.add_argument("--seed", type=int, default=None)
-    parser.add_argument("--augment", action=argparse.BooleanOptionalAction, default=None)
+    parser.add_argument(
+        "--augment", action=argparse.BooleanOptionalAction, default=None
+    )
     args = parser.parse_args()
     config = load_config(args.config)
     if args.seed is not None:

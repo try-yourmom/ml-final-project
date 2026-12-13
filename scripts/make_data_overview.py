@@ -106,8 +106,20 @@ def main() -> None:
         ax.set_title(f"{title}（记录 {metadata.loc[index, 'record_id']}）")
     masked, mask = inject_missing(signals[abnormal_index], 0.4, "middle")
     linear = impute_missing(masked, mask, "linear")[0]
-    axes[2].plot(time_axis, signals[abnormal_index], color="#b8b8b8", linewidth=1.2, label="完整信号")
-    axes[2].plot(time_axis, linear, color="#d55e00", linewidth=1.5, label="40% 中间缺失 + 线性插值")
+    axes[2].plot(
+        time_axis,
+        signals[abnormal_index],
+        color="#b8b8b8",
+        linewidth=1.2,
+        label="完整信号",
+    )
+    axes[2].plot(
+        time_axis,
+        linear,
+        color="#d55e00",
+        linewidth=1.5,
+        label="40% 中间缺失 + 线性插值",
+    )
     axes[2].fill_between(
         time_axis,
         float(np.nanmin(signals[abnormal_index])),

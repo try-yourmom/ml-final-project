@@ -4,7 +4,6 @@ import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import seaborn as sns
 
@@ -17,7 +16,9 @@ IMPUTATIONS = {"mean": "均值填充", "linear": "线性插值"}
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Aggregate fragmented-missing experiments")
+    parser = argparse.ArgumentParser(
+        description="Aggregate fragmented-missing experiments"
+    )
     parser.add_argument("--tables", required=True)
     parser.add_argument("--figures", required=True)
     parser.add_argument("--seeds", nargs="+", type=int, default=[42, 123, 2026])
@@ -56,7 +57,9 @@ def main() -> None:
         )
         .sort_values(grouping)
     )
-    summary.to_csv(tables / f"{args.output_prefix}_summary.csv", index=False, encoding="utf-8")
+    summary.to_csv(
+        tables / f"{args.output_prefix}_summary.csv", index=False, encoding="utf-8"
+    )
 
     delta_rows = []
     for (model_name, model, ratio, imputation), group in summary.groupby(
@@ -74,7 +77,9 @@ def main() -> None:
                     "ratio": ratio,
                     "imputation": imputation,
                     "num_segments": int(row["num_segments"]),
-                    "accuracy_delta_vs_single": float(row["accuracy_mean"] - single_accuracy),
+                    "accuracy_delta_vs_single": float(
+                        row["accuracy_mean"] - single_accuracy
+                    ),
                     "macro_f1_delta_vs_single": float(row["macro_f1_mean"] - single_f1),
                 }
             )
@@ -82,7 +87,9 @@ def main() -> None:
         ["model", "imputation", "ratio", "num_segments"]
     )
     deltas.to_csv(
-        tables / f"{args.output_prefix}_delta_vs_single.csv", index=False, encoding="utf-8"
+        tables / f"{args.output_prefix}_delta_vs_single.csv",
+        index=False,
+        encoding="utf-8",
     )
 
     summary["缺失比例"] = summary["ratio"] * 100.0
@@ -99,7 +106,9 @@ def main() -> None:
                 subset = summary[
                     (summary["ratio"] == ratio) & (summary["imputation"] == imputation)
                 ]
-                for color, (model, group) in zip(palette, subset.groupby("model", sort=True)):
+                for color, (model, group) in zip(
+                    palette, subset.groupby("model", sort=True)
+                ):
                     group = group.sort_values("num_segments")
                     ax.plot(
                         group["num_segments"],
@@ -134,7 +143,9 @@ def main() -> None:
             print(f"Saved figure: {output}")
 
     best_rows = []
-    for (model, ratio, imputation), group in summary.groupby(["model", "ratio", "imputation"]):
+    for (model, ratio, imputation), group in summary.groupby(
+        ["model", "ratio", "imputation"]
+    ):
         best = group.loc[group["macro_f1_mean"].idxmax()]
         best_rows.append(
             {
@@ -146,7 +157,11 @@ def main() -> None:
             }
         )
     best = pd.DataFrame(best_rows).sort_values(["model", "imputation", "ratio"])
-    best.to_csv(tables / f"{args.output_prefix}_best_segments.csv", index=False, encoding="utf-8")
+    best.to_csv(
+        tables / f"{args.output_prefix}_best_segments.csv",
+        index=False,
+        encoding="utf-8",
+    )
 
     overall = (
         summary.groupby(["model", "num_segments", "imputation"], as_index=False)
@@ -158,7 +173,9 @@ def main() -> None:
         )
         .sort_values(["model", "imputation", "num_segments"])
     )
-    overall.to_csv(tables / f"{args.output_prefix}_overall.csv", index=False, encoding="utf-8")
+    overall.to_csv(
+        tables / f"{args.output_prefix}_overall.csv", index=False, encoding="utf-8"
+    )
 
     print(deltas[deltas["num_segments"].isin([2, 4, 8])].to_string(index=False))
     print(best.to_string(index=False))

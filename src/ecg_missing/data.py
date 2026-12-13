@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -28,9 +27,28 @@ AAMI_TO_ID = {"N": 0, "S": 1, "V": 2, "F": 3}
 AAMI_TO_BINARY = {"N": 0, "S": 1, "V": 1, "F": 1}
 
 DS1_RECORDS = [
-    "101", "106", "108", "109", "112", "114", "115", "116",
-    "118", "119", "122", "124", "201", "203", "205", "207",
-    "208", "209", "215", "220", "223", "230",
+    "101",
+    "106",
+    "108",
+    "109",
+    "112",
+    "114",
+    "115",
+    "116",
+    "118",
+    "119",
+    "122",
+    "124",
+    "201",
+    "203",
+    "205",
+    "207",
+    "208",
+    "209",
+    "215",
+    "220",
+    "223",
+    "230",
 ]
 
 
@@ -60,8 +78,8 @@ def extract_record(
     annotations = wfdb.rdann(str(base), "atr")
 
     signal = np.asarray(record.p_signal[:, 0], dtype=np.float32)
-    half_window = int(round(window_seconds * sampling_rate / 2))
-    length = int(round(window_seconds * sampling_rate))
+    half_window = round(window_seconds * sampling_rate / 2)
+    length = round(window_seconds * sampling_rate)
     windows: list[np.ndarray] = []
     rows: list[dict[str, Any]] = []
 
@@ -89,7 +107,9 @@ def extract_record(
         )
 
     if not windows:
-        raise RuntimeError(f"No valid AAMI beat windows extracted from record {record_name}")
+        raise RuntimeError(
+            f"No valid AAMI beat windows extracted from record {record_name}"
+        )
     return np.stack(windows).astype(np.float32), pd.DataFrame(rows)
 
 
@@ -142,8 +162,10 @@ def prepare_dataset(config: dict[str, Any]) -> Path:
         all_signals.append(signals)
         all_frames.append(labels)
         per_record[record_name] = {
-            "beats": int(len(labels)),
-            "binary": {str(k): int(v) for k, v in labels["y_binary"].value_counts().items()},
+            "beats": len(labels),
+            "binary": {
+                str(k): int(v) for k, v in labels["y_binary"].value_counts().items()
+            },
             "aami": {str(k): int(v) for k, v in labels["aami"].value_counts().items()},
         }
 
@@ -170,22 +192,34 @@ def prepare_dataset(config: dict[str, Any]) -> Path:
     with (processed_dir / "split.json").open("w", encoding="utf-8") as handle:
         json.dump(split_payload, handle, ensure_ascii=False, indent=2)
 
-    split_lookup = {
-        split: set(records) for split, records in splits.items()
-    }
+    assigned_records = set().union(*(set(records) for records in splits.values()))
+    unassigned_records = set(record_names) - assigned_records
+    if unassigned_records:
+        raise ValueError(
+            "Every processed record must belong to a split. "
+            f"Unassigned records: {sorted(unassigned_records)}"
+        )
+    if sum(len(set(records)) for records in splits.values()) != len(assigned_records):
+        raise ValueError("A record appears in more than one split")
     stats: dict[str, Any] = {
         "records": len(record_names),
-        "beats": int(len(labels)),
+        "beats": len(labels),
         "window_samples": int(signals.shape[1]),
-        "binary_counts": {str(k): int(v) for k, v in labels["y_binary"].value_counts().items()},
-        "aami_counts": {str(k): int(v) for k, v in labels["aami"].value_counts().items()},
+        "binary_counts": {
+            str(k): int(v) for k, v in labels["y_binary"].value_counts().items()
+        },
+        "aami_counts": {
+            str(k): int(v) for k, v in labels["aami"].value_counts().items()
+        },
         "splits": {
             name: {
                 "records": records,
                 "beats": int(labels["record_id"].isin(records).sum()),
                 "binary_counts": {
                     str(k): int(v)
-                    for k, v in labels.loc[labels["record_id"].isin(records), "y_binary"]
+                    for k, v in labels.loc[
+                        labels["record_id"].isin(records), "y_binary"
+                    ]
                     .value_counts()
                     .items()
                 },
@@ -204,7 +238,9 @@ def prepare_dataset(config: dict[str, Any]) -> Path:
         json.dump(stats, handle, ensure_ascii=False, indent=2)
 
     print(f"Saved {len(signals):,} beats to {processed_dir}")
-    print(f"Train records: {len(splits['train'])}, validation: {len(splits['validation'])}, test: {len(splits['test'])}")
+    print(
+        f"Train records: {len(splits['train'])}, validation: {len(splits['validation'])}, test: {len(splits['test'])}"
+    )
     print(f"Binary counts: {stats['binary_counts']}")
     print(f"AAMI counts: {stats['aami_counts']}")
     return processed_dir
@@ -225,4 +261,9 @@ def load_processed_dataset(
     mask = labels["record_id"].isin(splits[split]).to_numpy()
     indices = np.flatnonzero(mask)
     subset = labels.iloc[indices].reset_index(drop=True)
-    return signals[indices], subset["y_binary"].to_numpy(np.int64), subset["y_multiclass"].to_numpy(np.int64), subset
+    return (
+        signals[indices],
+        subset["y_binary"].to_numpy(np.int64),
+        subset["y_multiclass"].to_numpy(np.int64),
+        subset,
+    )

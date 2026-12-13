@@ -13,7 +13,9 @@ from ecg_missing.plotting import plot_metric_curves
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate continuous missing robustness")
+    parser = argparse.ArgumentParser(
+        description="Evaluate continuous missing robustness"
+    )
     parser.add_argument("--config", default=str(ROOT / "configs" / "base.yaml"))
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--name", default=None)

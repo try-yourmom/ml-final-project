@@ -10,5 +10,7 @@ MODEL_REGISTRY = {
 def build_model(name: str, num_classes: int = 2):
     key = name.lower()
     if key not in MODEL_REGISTRY:
-        raise ValueError(f"Unknown model {name!r}; choose from {sorted(MODEL_REGISTRY)}")
+        raise ValueError(
+            f"Unknown model {name!r}; choose from {sorted(MODEL_REGISTRY)}"
+        )
     return MODEL_REGISTRY[key](num_classes=num_classes)

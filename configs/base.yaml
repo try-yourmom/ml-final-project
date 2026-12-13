@@ -4,16 +4,16 @@ project:
   seeds: [42, 123, 2026]
 
 paths:
-  raw_data: "data/raw/mitdb"
-  processed_data: "data/processed/mitbih"
-  artifacts: "experiments/artifacts"
-  logs: "experiments/logs"
+  raw_data: "D:/机器学习期末登台/data/raw/mitdb"
+  processed_data: "D:/机器学习期末登台/data/processed/mitbih"
+  artifacts: "D:/机器学习期末登台/experiments/artifacts"
+  logs: "D:/机器学习期末登台/experiments/logs"
 
 dataset:
   lead: "MLII"
   sampling_rate: 360
   window_seconds: 2.0
-  exclude_records: ["102", "104"]
+  exclude_records: ["102", "104", "107", "217"]
   val_records: ["201", "203", "205", "207", "208", "209"]
   test_records:
     ["100", "103", "105", "111", "113", "117", "121", "123",
@@ -47,7 +47,6 @@ augmentation:
   ratios: [0.05, 0.10, 0.20, 0.40, 0.60]
   positions: ["start", "middle", "end"]
   imputations: ["mean", "linear"]
-
 fragmentation:
   ratios: [0.20, 0.40, 0.60]
   segment_counts: [1, 2, 4, 8]

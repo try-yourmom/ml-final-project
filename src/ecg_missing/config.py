@@ -14,7 +14,7 @@ def load_config(path: str | Path) -> dict[str, Any]:
     with path.open("r", encoding="utf-8") as handle:
         config = yaml.safe_load(handle)
     if not isinstance(config, dict):
-        raise ValueError(f"Config must contain a mapping: {path}")
+        raise TypeError(f"Config must contain a mapping: {path}")
     return config
 
 

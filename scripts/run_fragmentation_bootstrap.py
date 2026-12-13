@@ -7,7 +7,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from ecg_missing.bootstrap import bootstrap_condition, metrics_from_confusion, per_record_confusions
+from ecg_missing.bootstrap import (
+    bootstrap_condition,
+    metrics_from_confusion,
+    per_record_confusions,
+)
 
 
 def bootstrap_fragmentation(
@@ -29,7 +33,9 @@ def bootstrap_fragmentation(
     rng = np.random.default_rng(seed)
     bootstrap_indices = rng.integers(0, len(records), size=(n_bootstrap, len(records)))
     clean_accuracy, clean_f1 = bootstrap_condition(clean_matrices, bootstrap_indices)
-    actual_clean_accuracy, actual_clean_f1 = metrics_from_confusion(clean_matrices.sum(axis=0))
+    actual_clean_accuracy, actual_clean_f1 = metrics_from_confusion(
+        clean_matrices.sum(axis=0)
+    )
 
     metrics = pd.read_csv(metrics_path)
     rows: list[dict[str, Any]] = []

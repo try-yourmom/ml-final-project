@@ -1,11 +1,9 @@
 from __future__ import annotations
 
 import argparse
-import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
 import seaborn as sns
 
@@ -18,7 +16,9 @@ IMPUTATION_LABELS = {"mean": "均值填充", "linear": "线性插值"}
 MODEL_LABELS = {"cnn1d_binary_seed42": "1D-CNN", "bilstm_binary_seed42": "BiLSTM"}
 
 
-def sustained_failure_ratio(frame: pd.DataFrame, metric: str, threshold_pp: float = 10.0) -> float | None:
+def sustained_failure_ratio(
+    frame: pd.DataFrame, metric: str, threshold_pp: float = 10.0
+) -> float | None:
     ordered = frame.sort_values("ratio").reset_index(drop=True)
     baseline = float(ordered.loc[ordered["ratio"] == 0.0, metric].iloc[0])
     ordered["drop_pp"] = (baseline - ordered[metric]) * 100.0
@@ -26,12 +26,17 @@ def sustained_failure_ratio(frame: pd.DataFrame, metric: str, threshold_pp: floa
     for index in range(len(candidates)):
         if candidates.loc[index, "drop_pp"] < threshold_pp:
             continue
-        if index + 1 < len(candidates) and candidates.loc[index + 1, "drop_pp"] >= threshold_pp:
+        if (
+            index + 1 < len(candidates)
+            and candidates.loc[index + 1, "drop_pp"] >= threshold_pp
+        ):
             return float(candidates.loc[index, "ratio"])
     return None
 
 
-def first_ratio_at_or_above(frame: pd.DataFrame, metric: str, threshold_pp: float = 10.0) -> float | None:
+def first_ratio_at_or_above(
+    frame: pd.DataFrame, metric: str, threshold_pp: float = 10.0
+) -> float | None:
     ordered = frame.sort_values("ratio").reset_index(drop=True)
     baseline = float(ordered.loc[ordered["ratio"] == 0.0, metric].iloc[0])
     for _, row in ordered.iterrows():
@@ -41,7 +46,9 @@ def first_ratio_at_or_above(frame: pd.DataFrame, metric: str, threshold_pp: floa
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Compare CNN and BiLSTM missing experiments")
+    parser = argparse.ArgumentParser(
+        description="Compare CNN and BiLSTM missing experiments"
+    )
     parser.add_argument("--tables", required=True)
     parser.add_argument("--figures", required=True)
     parser.add_argument("--output-prefix", default="binary_model_comparison")
@@ -71,15 +78,21 @@ def main() -> None:
                 "model": model,
                 "imputation": imputation,
                 "position": position,
-                "baseline_accuracy": float(group.loc[group["ratio"] == 0.0, "accuracy"].iloc[0]),
-                "baseline_macro_f1": float(group.loc[group["ratio"] == 0.0, "macro_f1"].iloc[0]),
+                "baseline_accuracy": float(
+                    group.loc[group["ratio"] == 0.0, "accuracy"].iloc[0]
+                ),
+                "baseline_macro_f1": float(
+                    group.loc[group["ratio"] == 0.0, "macro_f1"].iloc[0]
+                ),
                 "accuracy_failure_ratio": sustained_failure_ratio(group, "accuracy"),
                 "macro_f1_failure_ratio": sustained_failure_ratio(group, "macro_f1"),
                 "accuracy_first_10pp_ratio": first_ratio_at_or_above(group, "accuracy"),
                 "macro_f1_first_10pp_ratio": first_ratio_at_or_above(group, "macro_f1"),
             }
         )
-    failure_frame = pd.DataFrame(failures).sort_values(["imputation", "position", "model"])
+    failure_frame = pd.DataFrame(failures).sort_values(
+        ["imputation", "position", "model"]
+    )
     failure_path = tables / f"{args.output_prefix}_failure_thresholds.csv"
     failure_frame.to_csv(failure_path, index=False, encoding="utf-8")
 
@@ -118,7 +131,11 @@ def main() -> None:
         .groupby(["model", "imputation", "position"], as_index=False)
         .agg(clean_accuracy=("accuracy", "first"), clean_macro_f1=("macro_f1", "first"))
     )
-    summary.to_csv(tables / f"{args.output_prefix}_clean_summary.csv", index=False, encoding="utf-8")
+    summary.to_csv(
+        tables / f"{args.output_prefix}_clean_summary.csv",
+        index=False,
+        encoding="utf-8",
+    )
     print(f"Saved thresholds: {failure_path}")
     print(failure_frame.to_string(index=False))
 

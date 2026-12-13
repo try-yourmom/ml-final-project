@@ -76,4 +76,3 @@ def plot_metric_curves(
     plt.close(fig)
     paths.append(combined_path)
     return paths
-

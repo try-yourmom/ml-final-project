@@ -56,14 +56,18 @@ def get_conditions() -> list[dict[str, Any]]:
     return conditions
 
 
-def compute_auc(y_true: np.ndarray, probabilities: np.ndarray) -> tuple[float, list[float]]:
+def compute_auc(
+    y_true: np.ndarray, probabilities: np.ndarray
+) -> tuple[float, list[float]]:
     class_aucs: list[float] = []
     for class_index in range(probabilities.shape[1]):
         target = (y_true == class_index).astype(int)
         if target.min() == target.max():
             class_aucs.append(float("nan"))
         else:
-            class_aucs.append(float(roc_auc_score(target, probabilities[:, class_index])))
+            class_aucs.append(
+                float(roc_auc_score(target, probabilities[:, class_index]))
+            )
     finite = [value for value in class_aucs if np.isfinite(value)]
     macro_auc = float(np.mean(finite)) if finite else float("nan")
     return macro_auc, class_aucs
@@ -79,8 +83,12 @@ def plot_confusion_matrices(
     task: str,
     imputation: str,
 ) -> Path:
-    n_classes = 2 if task == "binary" else 4
-    conditions = [("clean", 0), ("middle_20", 0.2), ("middle_40", 0.4), ("middle_60", 0.6)]
+    conditions = [
+        ("clean", 0),
+        ("middle_20", 0.2),
+        ("middle_40", 0.4),
+        ("middle_60", 0.6),
+    ]
     fig, axes = plt.subplots(2, 4, figsize=(18, 8.5))
     for row, model in enumerate(MODELS.values()):
         for col, (condition_name, ratio) in enumerate(conditions):
@@ -154,7 +162,13 @@ def plot_class_recall(metrics: pd.DataFrame, figures_dir: Path, task: str) -> Pa
                     lower.append(float(ratio_rows[column].min()))
                     upper.append(float(ratio_rows[column].max()))
                     ratios.append(ratio * 100)
-                ax.plot(ratios, values, marker="o", linewidth=2.2, label=CLASS_NAMES[task][class_index])
+                ax.plot(
+                    ratios,
+                    values,
+                    marker="o",
+                    linewidth=2.2,
+                    label=CLASS_NAMES[task][class_index],
+                )
                 ax.fill_between(ratios, lower, upper, alpha=0.08, linewidth=0)
             ax.set_title(f"{model}｜{IMPUTATIONS[imputation]}")
             ax.set_ylabel("分类别召回率")
@@ -190,7 +204,9 @@ def plot_auc_curves(metrics: pd.DataFrame, figures_dir: Path, task: str) -> Path
                 upper.append(float(ratio_rows["auc_macro"].max()))
                 ratios.append(ratio * 100)
             ax.plot(ratios, values, marker="o", linewidth=2.5, color="#2f6f9f")
-            ax.fill_between(ratios, lower, upper, color="#2f6f9f", alpha=0.15, linewidth=0)
+            ax.fill_between(
+                ratios, lower, upper, color="#2f6f9f", alpha=0.15, linewidth=0
+            )
             ax.set_title(f"{model}｜{IMPUTATIONS[imputation]}")
             ax.set_ylabel("宏平均 AUC")
             ax.set_xlabel("中间连续缺失比例（%）")
@@ -213,8 +229,14 @@ def choose_error_indices(
     used: set[int] = set()
     if task == "binary":
         categories = [
-            ((y_true == 1) & (clean_pred == 1) & (missing_pred == 0), "异常漏检：异常被预测为正常"),
-            ((y_true == 0) & (clean_pred == 0) & (missing_pred == 1), "正常误报：正常被预测为异常"),
+            (
+                (y_true == 1) & (clean_pred == 1) & (missing_pred == 0),
+                "异常漏检：异常被预测为正常",
+            ),
+            (
+                (y_true == 0) & (clean_pred == 0) & (missing_pred == 1),
+                "正常误报：正常被预测为异常",
+            ),
             ((clean_pred != y_true), "本身就是困难样本"),
         ]
     else:
@@ -257,6 +279,7 @@ def plot_error_cases(
     ratio: float = 0.4,
     imputation: str = "mean",
 ) -> tuple[Path, Path]:
+    model_label = MODELS[model_name]
     clean_normalized = normalize_signals(test_signals)
     clean_probs = predict_probability_arrays(model, clean_normalized, device)
     clean_pred = clean_probs.argmax(axis=1)
@@ -308,7 +331,7 @@ def plot_error_cases(
         rows.append(
             {
                 "task": task,
-                "model": MODELS[model_name],
+                "model": model_label,
                 "seed": 42,
                 "case": case_name,
                 "index": index,
@@ -317,12 +340,19 @@ def plot_error_cases(
                 "clean_prediction": clean_label,
                 "missing_prediction": missing_label,
                 "clean_probability_true": float(clean_probs[index, int(y_true[index])]),
-                "missing_probability_true": float(missing_probs[index, int(y_true[index])]),
-                "missing_probability_predicted": float(missing_probs[index, int(missing_pred[index])]),
+                "missing_probability_true": float(
+                    missing_probs[index, int(y_true[index])]
+                ),
+                "missing_probability_predicted": float(
+                    missing_probs[index, int(missing_pred[index])]
+                ),
             }
         )
     axes[-1].set_xlabel("相对 R 峰时间（秒）")
-    fig.suptitle(f"{MODELS[model_name]} 典型错误案例（40% 中间缺失，{IMPUTATIONS[imputation]}）", fontsize=17)
+    fig.suptitle(
+        f"{model_label} 典型错误案例（40% 中间缺失，{IMPUTATIONS[imputation]}）",
+        fontsize=17,
+    )
     fig.tight_layout()
     figure_path = figures_dir / f"final_error_cases_{task}_{model_name}.png"
     fig.savefig(figure_path, dpi=220, bbox_inches="tight")
@@ -333,7 +363,9 @@ def plot_error_cases(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Final confusion, recall, AUC and error-case analysis")
+    parser = argparse.ArgumentParser(
+        description="Final confusion, recall, AUC and error-case analysis"
+    )
     parser.add_argument("--config", default=str(ROOT / "configs" / "base.yaml"))
     parser.add_argument("--seeds", nargs="+", type=int, default=SEEDS)
     args = parser.parse_args()
@@ -347,7 +379,9 @@ def main() -> None:
     figures_dir.mkdir(parents=True, exist_ok=True)
     table_dir.mkdir(parents=True, exist_ok=True)
 
-    test_signals, test_binary, test_multi, test_labels = load_processed_dataset(processed, "test")
+    test_signals, test_binary, test_multi, test_labels = load_processed_dataset(
+        processed, "test"
+    )
     records = test_labels["record_id"].to_numpy(dtype=str)
     conditions = get_conditions()
     metric_rows: list[dict[str, Any]] = []
@@ -356,30 +390,36 @@ def main() -> None:
     for task in TASKS:
         y_true = test_binary if task == "binary" else test_multi
         num_classes = 2 if task == "binary" else 4
-        for model_name in MODELS:
+        for model_name, model_label in MODELS.items():
             for seed in args.seeds:
                 path = checkpoint_path(artifacts, model_name, task, seed)
                 if not path.exists():
                     print(f"Skipping missing checkpoint: {path}")
                     continue
-                model, checkpoint = load_checkpoint(path, device)
+                model, _checkpoint = load_checkpoint(path, device)
                 for condition in conditions:
                     key = condition["key"]
                     if key == "clean":
                         normalized = normalize_signals(test_signals)
                         mask = np.zeros(test_signals.shape[1], dtype=bool)
                     else:
-                        masked, mask = inject_missing(test_signals, condition["ratio"], POSITION)
+                        masked, mask = inject_missing(
+                            test_signals, condition["ratio"], POSITION
+                        )
                         filled = impute_missing(masked, mask, condition["imputation"])
                         normalized = normalize_signals(filled, observed_mask=mask)
-                    probabilities = predict_probability_arrays(model, normalized, device)
+                    probabilities = predict_probability_arrays(
+                        model, normalized, device
+                    )
                     predictions = probabilities.argmax(axis=1)
-                    metrics = classification_metrics(y_true, predictions, num_classes=num_classes)
+                    metrics = classification_metrics(
+                        y_true, predictions, num_classes=num_classes
+                    )
                     auc_macro, class_aucs = compute_auc(y_true, probabilities)
                     recalls = metrics["class_recall"]
                     row: dict[str, Any] = {
                         "task": task,
-                        "model": MODELS[model_name],
+                        "model": model_label,
                         "seed": seed,
                         "condition": condition["name"],
                         "ratio": condition["ratio"],
@@ -397,7 +437,7 @@ def main() -> None:
                     metric_rows.append(row)
                     probability_cache[(task, model_name, seed, key)] = probabilities
                     print(
-                        f"{task:10s} {MODELS[model_name]:7s} seed={seed} {condition['name']:18s} "
+                        f"{task:10s} {model_label:7s} seed={seed} {condition['name']:18s} "
                         f"acc={metrics['accuracy']:.4f} f1={metrics['macro_f1']:.4f} auc={auc_macro:.4f}"
                     )
 
@@ -416,7 +456,10 @@ def main() -> None:
 
     # Save per-run probabilities for reproducibility of AUC and error analysis.
     for (task, model_name, seed, condition), probabilities in probability_cache.items():
-        path = table_dir / f"final_analysis_probs_{task}_{model_name}_seed{seed}_{condition}.npz"
+        path = (
+            table_dir
+            / f"final_analysis_probs_{task}_{model_name}_seed{seed}_{condition}.npz"
+        )
         np.savez_compressed(path, probabilities=probabilities)
 
     for task in TASKS:

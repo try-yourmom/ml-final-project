@@ -14,7 +14,7 @@ def get_missing_span(length: int, ratio: float, position: str) -> tuple[int, int
         raise ValueError(f"Unknown position: {position}")
     if ratio == 0.0:
         return 0, 0
-    missing_length = int(round(length * ratio))
+    missing_length = round(length * ratio)
     missing_length = max(1, min(length, missing_length))
     if position == "start":
         start = 0
@@ -78,11 +78,15 @@ def impute_missing(signals: np.ndarray, mask: np.ndarray, method: str) -> np.nda
         weights = ((missing_indices - left_indices) / denominators).astype(np.float32)
         left_values = filled[:, left_indices]
         right_values = filled[:, right_indices]
-        filled[:, missing_indices] = left_values * (1.0 - weights) + right_values * weights
+        filled[:, missing_indices] = (
+            left_values * (1.0 - weights) + right_values * weights
+        )
     return filled
 
 
-def normalize_signals(signals: np.ndarray, observed_mask: np.ndarray | None = None) -> np.ndarray:
+def normalize_signals(
+    signals: np.ndarray, observed_mask: np.ndarray | None = None
+) -> np.ndarray:
     """Per-window z-score normalization using observed samples only."""
     if signals.ndim == 1:
         signals = signals[None, :]
@@ -100,6 +104,8 @@ def normalize_signals(signals: np.ndarray, observed_mask: np.ndarray | None = No
             std = 1.0
         normalized[row] = (signals[row] - mean) / std
     return normalized
+
+
 def _distribute_count(total: int, parts: int) -> list[int]:
     """Split an integer into a fixed number of nearly equal non-negative parts."""
     if parts <= 0:
@@ -122,14 +128,14 @@ def build_multi_segment_mask(
     if total_ratio == 0.0:
         return mask
 
-    total_missing = max(1, min(length, int(round(length * total_ratio))))
+    total_missing = max(1, min(length, round(length * total_ratio)))
     missing_lengths = _distribute_count(total_missing, num_segments)
     observed_lengths = _distribute_count(length - total_missing, num_segments + 1)
 
     cursor = 0
     for index, missing_length in enumerate(missing_lengths):
         cursor += observed_lengths[index]
-        mask[cursor:cursor + missing_length] = True
+        mask[cursor : cursor + missing_length] = True
         cursor += missing_length
     cursor += observed_lengths[-1]
     if cursor != length or int(mask.sum()) != total_missing:

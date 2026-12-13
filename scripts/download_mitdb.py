@@ -13,7 +13,9 @@ from ecg_missing.config import load_config
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Download the MIT-BIH Arrhythmia Database")
+    parser = argparse.ArgumentParser(
+        description="Download the MIT-BIH Arrhythmia Database"
+    )
     parser.add_argument("--config", default=str(ROOT / "configs" / "base.yaml"))
     args = parser.parse_args()
     config = load_config(args.config)

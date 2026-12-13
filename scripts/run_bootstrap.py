@@ -7,7 +7,9 @@ from ecg_missing.bootstrap import bootstrap_predictions
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Patient-cluster bootstrap confidence intervals")
+    parser = argparse.ArgumentParser(
+        description="Patient-cluster bootstrap confidence intervals"
+    )
     parser.add_argument("--predictions", required=True)
     parser.add_argument("--metrics", required=True)
     parser.add_argument("--output", required=True)

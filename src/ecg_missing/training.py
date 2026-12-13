@@ -29,7 +29,6 @@ def seed_everything(seed: int) -> None:
     torch.backends.cudnn.benchmark = torch.cuda.is_available()
 
 
-
 class ECGDataset(Dataset):
     def __init__(self, signals: np.ndarray, labels: np.ndarray) -> None:
         self.signals = np.asarray(signals, dtype=np.float32)
@@ -62,7 +61,11 @@ def evaluate_model(
     predictions: list[np.ndarray] = []
     targets: list[np.ndarray] = []
     for signals, labels in loader:
-        signals = torch.from_numpy(normalize_batch(signals.numpy())).unsqueeze(1).to(device, non_blocking=True)
+        signals = (
+            torch.from_numpy(normalize_batch(signals.numpy()))
+            .unsqueeze(1)
+            .to(device, non_blocking=True)
+        )
         labels = labels.to(device, non_blocking=True)
         logits = model(signals)
         loss = criterion(logits, labels)
@@ -98,7 +101,11 @@ def evaluate_robust_validation(
     def infer(normalized: np.ndarray) -> tuple[float, float, float]:
         logits_batches: list[torch.Tensor] = []
         for start in range(0, len(normalized), batch_size):
-            batch = torch.from_numpy(normalized[start:start + batch_size]).unsqueeze(1).to(device)
+            batch = (
+                torch.from_numpy(normalized[start : start + batch_size])
+                .unsqueeze(1)
+                .to(device)
+            )
             logits_batches.append(model(batch))
         logits = torch.cat(logits_batches, dim=0)
         targets = torch.from_numpy(labels).to(device)
@@ -115,7 +122,10 @@ def evaluate_robust_validation(
     accuracies.append(clean_accuracy)
     f1_scores.append(clean_f1)
 
-    ratios = [float(value) for value in augmentation_cfg.get("validation_ratios", [0.2, 0.4, 0.6])]
+    ratios = [
+        float(value)
+        for value in augmentation_cfg.get("validation_ratios", [0.2, 0.4, 0.6])
+    ]
     positions = list(augmentation_cfg.get("positions", ["start", "middle", "end"]))
     imputations = list(augmentation_cfg.get("imputations", ["mean", "linear"]))
     for ratio in ratios:
@@ -151,8 +161,12 @@ def train_model(
     seed_everything(seed)
 
     processed = Path(config["paths"]["processed_data"])
-    train_signals, train_binary, train_multi, _ = load_processed_dataset(processed, "train")
-    val_signals, val_binary, val_multi, _ = load_processed_dataset(processed, "validation")
+    train_signals, train_binary, train_multi, _ = load_processed_dataset(
+        processed, "train"
+    )
+    val_signals, val_binary, val_multi, _ = load_processed_dataset(
+        processed, "validation"
+    )
     train_labels = train_binary if task == "binary" else train_multi
     val_labels = val_binary if task == "binary" else val_multi
 
@@ -181,7 +195,9 @@ def train_model(
     model = build_model(model_name, num_classes=num_classes).to(device)
     class_counts = np.bincount(train_labels, minlength=num_classes).astype(np.float64)
     class_weights = class_counts.sum() / (num_classes * np.maximum(class_counts, 1.0))
-    criterion = nn.CrossEntropyLoss(weight=torch.tensor(class_weights, dtype=torch.float32, device=device))
+    criterion = nn.CrossEntropyLoss(
+        weight=torch.tensor(class_weights, dtype=torch.float32, device=device)
+    )
     optimizer = AdamW(
         model.parameters(),
         lr=float(training_cfg["learning_rate"]),
@@ -209,15 +225,21 @@ def train_model(
     patience = int(training_cfg["patience"])
 
     print(f"Device: {device}")
-    print(f"Task: {task}; model: {model_name}; train={len(train_dataset):,}; val={len(val_dataset):,}")
+    print(
+        f"Task: {task}; model: {model_name}; train={len(train_dataset):,}; val={len(val_dataset):,}"
+    )
     print(f"Missing augmentation: {bool(augmentation_cfg.get('enabled', False))}")
     for epoch in range(1, max_epochs + 1):
         model.train()
         running_loss = 0.0
         seen = 0
         for signals, labels in train_loader:
-            input_array = augment_batch(signals.numpy(), augmentation_rng, augmentation_cfg)
-            signals = torch.from_numpy(input_array).unsqueeze(1).to(device, non_blocking=True)
+            input_array = augment_batch(
+                signals.numpy(), augmentation_rng, augmentation_cfg
+            )
+            signals = (
+                torch.from_numpy(input_array).unsqueeze(1).to(device, non_blocking=True)
+            )
             labels = labels.to(device, non_blocking=True)
             optimizer.zero_grad(set_to_none=True)
             logits = model(signals)
@@ -230,7 +252,9 @@ def train_model(
 
         train_loss = running_loss / max(seen, 1)
         validation_mode = "clean"
-        if augmentation_cfg.get("enabled", False) and augmentation_cfg.get("validation_on_missing", False):
+        if augmentation_cfg.get("enabled", False) and augmentation_cfg.get(
+            "validation_on_missing", False
+        ):
             validation_mode = "clean+missing"
             val_result = evaluate_robust_validation(
                 model,
@@ -242,7 +266,9 @@ def train_model(
                 augmentation_cfg,
             )
         else:
-            val_result = evaluate_model(model, val_loader, criterion, device, num_classes)
+            val_result = evaluate_model(
+                model, val_loader, criterion, device, num_classes
+            )
         scheduler.step(val_result.macro_f1)
         row = {
             "epoch": epoch,
@@ -309,7 +335,9 @@ def train_model(
 
 def load_checkpoint(path: str | Path, device: torch.device):
     checkpoint = torch.load(path, map_location=device, weights_only=False)
-    model = build_model(checkpoint["model_name"], num_classes=int(checkpoint["num_classes"]))
+    model = build_model(
+        checkpoint["model_name"], num_classes=int(checkpoint["num_classes"])
+    )
     model.load_state_dict(checkpoint["state_dict"])
     model.to(device)
     model.eval()

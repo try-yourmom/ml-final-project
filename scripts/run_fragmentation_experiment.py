@@ -33,7 +33,9 @@ def evaluate_fragmentation(
     num_classes = int(checkpoint["num_classes"])
 
     processed = Path(config["paths"]["processed_data"])
-    test_signals, test_binary, test_multi, test_labels = load_processed_dataset(processed, "test")
+    test_signals, test_binary, test_multi, test_labels = load_processed_dataset(
+        processed, "test"
+    )
     y_true = test_binary if task == "binary" else test_multi
     frag_cfg = config["fragmentation"]
     ratios = [float(value) for value in frag_cfg["ratios"]]
@@ -41,14 +43,18 @@ def evaluate_fragmentation(
     imputations = list(frag_cfg["imputations"])
 
     clean_predictions = predict_arrays(model, normalize_signals(test_signals), device)
-    clean_metrics = classification_metrics(y_true, clean_predictions, num_classes=num_classes)
+    clean_metrics = classification_metrics(
+        y_true, clean_predictions, num_classes=num_classes
+    )
     print(
         f"Clean test: accuracy={clean_metrics['accuracy']:.4f}, "
         f"macro_f1={clean_metrics['macro_f1']:.4f}, n={clean_metrics['n_samples']:,}"
     )
 
     rows: list[dict[str, Any]] = []
-    predictions_store: dict[str, np.ndarray] = {"clean": clean_predictions.astype(np.int8)}
+    predictions_store: dict[str, np.ndarray] = {
+        "clean": clean_predictions.astype(np.int8)
+    }
     start_time = time.time()
     for imputation in imputations:
         for ratio in ratios:
@@ -57,7 +63,9 @@ def evaluate_fragmentation(
                 filled = impute_missing(masked, mask, imputation)
                 normalized = normalize_signals(filled, observed_mask=mask)
                 predictions = predict_arrays(model, normalized, device)
-                metrics = classification_metrics(y_true, predictions, num_classes=num_classes)
+                metrics = classification_metrics(
+                    y_true, predictions, num_classes=num_classes
+                )
                 rows.append(
                     {
                         "ratio": ratio,
@@ -65,7 +73,11 @@ def evaluate_fragmentation(
                         "imputation": imputation,
                         "missing_samples": int(mask.sum()),
                         "mask_fraction": float(mask.mean()),
-                        **{key: value for key, value in metrics.items() if key != "confusion_matrix"},
+                        **{
+                            key: value
+                            for key, value in metrics.items()
+                            if key != "confusion_matrix"
+                        },
                         "confusion_matrix": json.dumps(metrics["confusion_matrix"]),
                     }
                 )
@@ -101,13 +113,17 @@ def evaluate_fragmentation(
         "metrics_csv": str(metrics_path),
         "predictions_npz": str(predictions_path),
     }
-    with (table_dir / f"{output_name}_fragmentation_metadata.json").open("w", encoding="utf-8") as handle:
+    with (table_dir / f"{output_name}_fragmentation_metadata.json").open(
+        "w", encoding="utf-8"
+    ) as handle:
         json.dump(metadata, handle, ensure_ascii=False, indent=2)
     return results, metadata
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate single vs fragmented missing segments")
+    parser = argparse.ArgumentParser(
+        description="Evaluate single vs fragmented missing segments"
+    )
     parser.add_argument("--config", default=str(ROOT / "configs" / "base.yaml"))
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--name", default=None)
@@ -117,7 +133,11 @@ def main() -> None:
     results, metadata = evaluate_fragmentation(config, args.checkpoint, args.name)
     print(f"Metrics: {metadata['metrics_csv']}")
     print(f"Predictions: {metadata['predictions_npz']}")
-    print(results[["imputation", "ratio", "num_segments", "accuracy", "macro_f1"]].to_string(index=False))
+    print(
+        results[
+            ["imputation", "ratio", "num_segments", "accuracy", "macro_f1"]
+        ].to_string(index=False)
+    )
 
 
 if __name__ == "__main__":
